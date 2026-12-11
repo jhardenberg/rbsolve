@@ -467,6 +467,18 @@ c	Diagnostics
       call dealias(s_1)
 #endif
 
+c Make sure that the kx=0 modes of the initial fields correspond to
+c real fields (older initial conditions and restart files may not)
+      call hermitian(u_1)
+      call hermitian(v_1)
+      call hermitian(w_1)
+#ifdef TEMPERATURE
+      call hermitian(t_1)
+#endif
+#ifdef SALINITY
+      call hermitian(s_1)
+#endif
+
 c Parameters were already read earlier
 c ttot is now interpreted as an absolute time limit so we don't add itime
       ! ttot=ttot+itime
