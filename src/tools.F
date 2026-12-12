@@ -505,3 +505,39 @@ c Computation of wave vector arrays
       end do
 
       end
+
+
+      subroutine hermitian (u)
+
+*     Enforces the reality condition on the kx=0 modes of a field.
+*
+*     Only kx>=0 is stored, which takes care of the Hermitian symmetry
+*     u(-kx,-kz)=conj(u(kx,kz)) for kx>0. For kx=0 both kz and -kz are
+*     stored, so u(0,-kz)=conj(u(0,kz)) (and a real mean mode) has to
+*     hold explicitly for the field to be real in physical space.
+*     The transform to physical space only sees the Hermitian part of
+*     this column, so a non-Hermitian part (e.g. from random initial
+*     conditions) is invisible to the nonlinear terms but is carried
+*     along by the linear ones.
+*
+*     Here the kx=0 column is replaced by its Hermitian part, which
+*     leaves the field in physical space unchanged.
+
+#include "param.h"
+
+      complex*16 u(nwax+1,2*nwaz+1,0:Nyl+1),cc
+      integer*4 kk
+
+      do j=0,Nyl+1
+        u(1,1,j)=dcmplx(dble(u(1,1,j)),0.d0)
+        do k=2,nwaz+1
+*     kk is the index of -kz
+          kk=2*nwaz+3-k
+          cc=0.5d0*(u(1,k,j)+dconjg(u(1,kk,j)))
+          u(1,k,j)=cc
+          u(1,kk,j)=dconjg(cc)
+        end do
+      end do
+
+      return
+      end
