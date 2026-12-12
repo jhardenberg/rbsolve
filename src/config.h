@@ -109,6 +109,13 @@
 !-#define AUTO_BALANCE
 #define NBALANCE (5)
 
+!* Spare vertical levels per process, added to the slice thickness
+!*  Nylmem computed in param.h (Ny/NPROC rounded up). 0 is right for
+!*  the standard even split. Raise it with AUTO_WEIGHTS (uneven
+!*  slices) and with AUTO_BALANCE (which needs at least 2 spare
+!*  levels to move one). Ignored without MPI.
+#define NYLMEM_EXTRA (0)
+
 !* Uncomment this if you want to do some profiling on the code *
 !-#define LOGTIME
 
@@ -188,6 +195,8 @@
 #ifdef AUTO_WEIGHTS
 #undef AUTO_WEIGHTS
 #endif
+#undef NYLMEM_EXTRA
+#define NYLMEM_EXTRA (0)
 #endif
 
 #ifndef NWORD

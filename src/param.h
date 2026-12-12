@@ -112,12 +112,15 @@
      &          Nylmax1,Nylmin1,
      &          Nyls,myMPI_ALL_TYPE,myMPI_VEL_TYPE
 
-!* This is the maximum  slice thickness 
+!* Number of MPI processes: set it here, it must match mpirun -n
 #ifdef NOMPI
-      parameter (Nylmem=Ny)
       parameter  (NPROC=1)
 #else
-      parameter (Nylmem=49)
       parameter  (NPROC=4)
 #endif
+
+!* Maximum slice thickness (vertical levels held by one process).
+!* It is computed: the largest slice is Ny/NPROC rounded up.
+!* NYLMEM_EXTRA (config.h) adds spare levels, see there.
+      parameter (Nylmem=(Ny+NPROC-1)/NPROC+NYLMEM_EXTRA)
 

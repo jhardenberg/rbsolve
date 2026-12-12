@@ -64,7 +64,7 @@ To compile the code for distributed memory execution across multiple cores using
 
 2. **Edit the Grid Parameters**:
    The MPI domain decomposition is hardcoded at compile time. Open ``src/param.h`` and locate the ``#ifndef NOMPI`` block at the bottom.
-   Change the ``NPROC`` parameter to exactly match the number of cores you intend to run on (e.g., ``NPROC=2``). Note that the vertical grid resolution ``Ny`` dictates the ``Nylmem`` slice thickness requirement.
+   Change the ``NPROC`` parameter to exactly match the number of cores you intend to run on (e.g., ``NPROC=2``). The slice thickness ``Nylmem`` is computed from it (``Ny/NPROC`` rounded up); with ``AUTO_WEIGHTS`` or ``AUTO_BALANCE`` add spare levels with ``NYLMEM_EXTRA`` in ``config.h``.
 
 3. **Recompile & Run**:
    Clean the build directory and recompile. The Makefile will automatically switch to using ``mpif77``/``mpif90``.
