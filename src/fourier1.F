@@ -145,7 +145,6 @@ c     &                         ' s:',gdat1(2)-gdat0(2)
 
       do k=nwaz+2,nwaz*2+1
          kkz=k-(nwaz*2+1)-1
-        print *,kkz
          do i=1,nwax+1
             kkx=i-1
             Kmask(i,k)=scale

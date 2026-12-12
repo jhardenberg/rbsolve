@@ -85,7 +85,6 @@ c     Crea lo spettro verticale (una gaussiana)
         B_L(l)=(1/(sigmaL*dsqrt(pi2)))*
      &  dexp(-0.5d0*((l-mediaL)/sigmaL)**2.d0)
 
-        print *,l
         do j=1,Ny
 
           T_L(l)=dsin(l*pi2*yv(j))
