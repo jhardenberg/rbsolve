@@ -237,11 +237,11 @@ cmpi      call MPI_FINALIZE(ierr)
 #endif
 
 #ifdef ROTATION_PATTERN_Z
-      complex*16 om_z_pat(nwax+1,2*nwaz+1)
+*     Rotation pattern in physical space (see addrotpat)
       real*8 om_z_pato(Nx,Nz)
 #endif
 #ifdef ROTATION_PATTERN_Y
-      complex*16 om_y_pat(nwax+1,2*nwaz+1)
+*     Rotation pattern in physical space (see addrotpat)
       real*8 om_y_pato(Nx,Nz)
 #endif
 
@@ -435,7 +435,6 @@ c     reads the old (antonio et al) format, works only on single cpu ....
       open(unit=10,file='rotation_pattern_z.dat')
       read(10,*) ((om_z_pato(i,k),i=1,Nx),k=1,Nz) 
       close(10)
-      call Fourier2_single2d(om_z_pato,om_z_pat)
 #endif
 
 #ifdef ROTATION_PATTERN_Y
@@ -443,7 +442,6 @@ c     reads the old (antonio et al) format, works only on single cpu ....
       open(unit=10,file='rotation_pattern_y.dat')
       read(10,*) ((om_y_pato(i,k),i=1,Nx),k=1,Nz) 
       close(10)
-      call Fourier2_single2d(om_y_pato,om_y_pat)
 #endif
 
 c Controllo le condizioni iniziali di T
@@ -672,12 +670,15 @@ c VDIFF is defined as invRe and Pr ifdef TEMPERATURE
 
 c       call addrotw (u_1,v_1,Omega,Lu_1,Lv_1)
 #if defined(ROTATION_PATTERN_Z) || defined(ROTATION_PATTERN_Y)
-       call addrotpat (u_1,v_1,w_1,Omegay,Omegaz,Lu_1,Lv_1,Lw_1
+*      The products with the patterns are done in physical space
+*      (uo,vo,wo still hold the current velocities here)
+       call addrotpat (u_1,v_1,w_1,uo,vo,wo,
+     +   Omegay,Omegaz,Lu_1,Lv_1,Lw_1
 #ifdef ROTATION_PATTERN_Y
-     + ,om_y_pat
+     + ,om_y_pato
 #endif
 #ifdef ROTATION_PATTERN_Z
-     + ,om_z_pat
+     + ,om_z_pato
 #endif
      + )
 #else
