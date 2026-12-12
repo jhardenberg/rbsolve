@@ -118,10 +118,10 @@ c Calcolo il termine diffusivo
 
 *     u equation:  + om_y*w - om_z*v
 
-            prod(:,:)=0.d0
 #ifdef ROTATION_PATTERN_Y
-            prod(:,:)=prod(:,:)+om_y*om_y_pato(:,:)*wo(:,:,j)
+            prod(:,:)=om_y*om_y_pato(:,:)*wo(:,:,j)
 #else
+            prod(:,:)=0.d0
             Lu_n(:,:,j)=Lu_n(:,:,j)+om_y*w_n(:,:,j)
 #endif
 #ifdef ROTATION_PATTERN_Z
