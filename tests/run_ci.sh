@@ -20,9 +20,6 @@ sed -i.bak 's/ttot=.*/ttot=100/g' param_namelist
 sed -i.bak 's/nsave=.*/nsave=50/g' param_namelist
 
 # 3. Clean and Compile
-echo "Enabling MPI in Makefile"
-sed -i.bak 's/NOMPI = 1/#NOMPI = 1/g' Makefile
-
 echo "Compiling inicond and rb"
 make clean
 make inicond
@@ -31,7 +28,7 @@ make
 # 4. Cleanup old files and Run
 echo "Executing inicond"
 rm -f rb_*.nc nrec.d coord
-mpirun -np 2 ./inicond
+./inicond
 
 echo "Executing main rb simulation"
 mpirun -np 2 ./rb

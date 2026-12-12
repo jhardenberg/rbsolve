@@ -1,0 +1,24 @@
+# Build products
+/build/
+/src/rb
+/src/rb_ser
+/src/inicond
+/src/inicondsalt
+/src/nusselt
+/src/sectionh
+/src/sectionv
+/src/sectionp
+/src/prof
+/src/profvar
+/src/profmean
+/src/pdf
+/src/cfl
+/src/anomaly
+/src/vort
+/src/vort3d
+/src/kmax
+/src/spectrumh
+/src/coherence
+/src/convertbov
+*.o
+*.bak
