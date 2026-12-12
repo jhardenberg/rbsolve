@@ -437,7 +437,7 @@ cmpi      include 'mpif.h'
 
 c Physical work buffer
       real*8    uo(Nx,Nz,0:Nylmem+1)
-c Ones buffer so Fourier2(uo,ones,field,1,Ny) = FFT(uo*1) = FFT(uo)
+c Ones buffer so Fourier2(uo,ones,field,1,Nyl) = FFT(uo*1) = FFT(uo)
       real*8    ones(Nx,Nz,0:Nylmem+1)
 
       integer ncid_r, ncstep_r
@@ -501,23 +501,23 @@ cmpi      call MPI_BCAST(irec, 1, MPI_INTEGER4,
 cmpi     +               SAVENODE-1, MPI_COMM_WORLD, ierr)
 
 c Read physical slabs then forward-FFT to spectral
-c  Fourier2(uo, ones, field, 1, Ny) computes FFT(uo*1) = FFT(uo)
+c  Fourier2(uo, ones, field, 1, Nyl) computes FFT(uo*1) = FFT(uo)
       call nc_read_scatter(uo, ncid_r, vid_u_r, irec)
-      call Fourier2(uo, ones, uu, 1, Ny)
+      call Fourier2(uo, ones, uu, 1, Nyl)
 
       call nc_read_scatter(uo, ncid_r, vid_v_r, irec)
-      call Fourier2(uo, ones, vv, 1, Ny)
+      call Fourier2(uo, ones, vv, 1, Nyl)
 
       call nc_read_scatter(uo, ncid_r, vid_w_r, irec)
-      call Fourier2(uo, ones, ww, 1, Ny)
+      call Fourier2(uo, ones, ww, 1, Nyl)
 
 #ifdef TEMPERATURE
       call nc_read_scatter(uo, ncid_r, vid_t_r, irec)
-      call Fourier2(uo, ones, tt, 1, Ny)
+      call Fourier2(uo, ones, tt, 1, Nyl)
 #endif
 #ifdef SALINITY
       call nc_read_scatter(uo, ncid_r, vid_s_r, irec)
-      call Fourier2(uo, ones, ss, 1, Ny)
+      call Fourier2(uo, ones, ss, 1, Nyl)
 #endif
 
       if(iam.eq.SAVENODE) then
