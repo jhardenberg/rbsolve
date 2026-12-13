@@ -84,7 +84,7 @@ c Converts NS/RB files to bob format
                 enddo
              endif
 
-             call savebov(uo,cc,it,xmin,xmax)
+             call savebov(uo,cc,it)
       enddo
 
       end

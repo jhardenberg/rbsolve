@@ -1,4 +1,8 @@
 #include "config.h"
+
+*     Legacy FFT (Temperton), used only when FFTW is not available.
+*     With HAVE_FFTW nothing in this file is needed and it is skipped.
+#ifndef HAVE_FFTW
 c ______________________________________________________________________
 
       subroutine FOURIER1_TMPT (u,uo)
@@ -2325,7 +2329,8 @@ CDIR$ IVDEP
 *     print * , ' uliber'
       end
 
+#endif
 
-
-
-
+c       Some stupid compilers (HPUX) need this!
+        subroutine dummy1t()
+        end
