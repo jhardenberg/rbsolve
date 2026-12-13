@@ -1,0 +1,33 @@
+# Changelog
+
+Notable changes in the `master` branch are summarized here in a format inspired by [Keep a Changelog](https://keepachangelog.com/). The history starts from the [`v1.1.0`](https://github.com/jhardenberg/rbsolve/releases/tag/v1.1.0) release. Each pull request adds one entry of one or two lines under Unreleased; the comparison links give the full commit history.
+
+## [Unreleased](https://github.com/jhardenberg/rbsolve/compare/v1.2.0...master)
+
+## [v1.2.0](https://github.com/jhardenberg/rbsolve/compare/v1.1.0...v1.2.0) — 2026-12-13
+
+Changes from the `v1.1.0` tag to the `v1.2.0` tag.
+
+### Main changes
+
+- NetCDF4 output and restart, as an alternative to the classic one-file-per-field format ([#8](https://github.com/jhardenberg/rbsolve/pull/8)).
+- Rotation that varies in the horizontal, read from a pattern file ([#12](https://github.com/jhardenberg/rbsolve/pull/12), corrected in [#13](https://github.com/jhardenberg/rbsolve/pull/13)).
+- Sphinx documentation and a CI test that builds and runs the code.
+
+### Detailed changes
+
+- **NetCDF restart under MPI:** Fixed an out-of-bounds read of the NetCDF initial fields that crashed or silently corrupted MPI runs at startup; removed leftover debug printing of integer columns ([#15](https://github.com/jhardenberg/rbsolve/pull/15)).
+- **Reality condition:** The `kx=0` modes are made Hermitian in `inicond` and once at solver startup, so saved spectral fields correspond to real physical fields ([#14](https://github.com/jhardenberg/rbsolve/pull/14)).
+- **Patterned rotation fix:** The pattern × velocity Coriolis terms are computed in physical space; before, they were multiplied mode by mode, which is not the product. Results obtained with `ROTATION_PATTERN_Y/Z` before this fix are wrong ([#13](https://github.com/jhardenberg/rbsolve/pull/13)).
+- **Rotation pattern:** New options `ROTATION_PATTERN_Y` and `ROTATION_PATTERN_Z` multiply `Omegay`/`Omegaz` by a horizontal pattern read from `rotation_pattern_{y,z}.dat` ([#12](https://github.com/jhardenberg/rbsolve/pull/12)).
+- **Default Makefile paths:** The default `Makefile` uses standard Unix library paths; `Makefile.macos` keeps the Homebrew ones ([#11](https://github.com/jhardenberg/rbsolve/pull/11)).
+- **CI:** GitHub Actions workflow that compiles the code and runs a low-resolution test on 2 MPI processes ([#10](https://github.com/jhardenberg/rbsolve/pull/10)).
+- **Documentation:** Sphinx documentation in `docs/` (physics, compilation, parameters, usage), built on Read the Docs ([#9](https://github.com/jhardenberg/rbsolve/pull/9)).
+- **NetCDF output:** New option `NETCDF_OUTPUT` writes all fields to compressed NetCDF4 files, with a new file every `nsnc` steps; `inicond` writes `rb_0000000.nc` and the solver restarts from these files. Requires NetCDF-Fortran ([#8](https://github.com/jhardenberg/rbsolve/pull/8)).
+- **Pressure output:** The pressure field is saved only when `SAVE_PRESSURE` is defined ([#8](https://github.com/jhardenberg/rbsolve/pull/8)).
+- **Run length:** `ttot` is the absolute step number at which the run stops, not the number of steps of the current run ([#8](https://github.com/jhardenberg/rbsolve/pull/8)).
+- **Recent gfortran:** The code compiles with current gfortran versions using `-std=legacy` ([`2fffa12`](https://github.com/jhardenberg/rbsolve/commit/2fffa12), [`d7aab1b`](https://github.com/jhardenberg/rbsolve/commit/d7aab1b)).
+
+## [v1.1.0](https://github.com/jhardenberg/rbsolve/releases/tag/v1.1.0) — 2022-02-15
+
+First tagged release. Earlier history is in the Git log.
