@@ -4,6 +4,7 @@ Notable changes in the `master` branch are summarized here in a format inspired 
 
 ## [Unreleased](https://github.com/jhardenberg/rbsolve/compare/v1.2.0...master)
 
+- **Namelist defaults:** `src/param_namelist` now uses the adaptive timestep (`cflmax=1`) with `dt=5e-7`, `ttot=100000` and `nsnc=10000`. The CI test and the benchmark set a fixed timestep themselves, so they are unchanged ([#26](https://github.com/jhardenberg/rbsolve/pull/26)).
 - **No silent start from rest:** The solver now stops with a message when `nrec.d` holds no restart record, instead of starting from zero fields; this happened when `inicond` had failed. It also no longer creates an empty `nrec.d` ([#25](https://github.com/jhardenberg/rbsolve/pull/25)).
 - **Adaptive timestep:** New namelist parameters `cflmax` and `dtmax`: with `cflmax>0` the timestep follows a target CFL number, limited by the diffusive stability limit and by `dtmax`, and the fields are saved at fixed times, every `nsave*dt` as in a fixed-step run with the same namelist. The default `cflmax=0` keeps the fixed `dt` ([#22](https://github.com/jhardenberg/rbsolve/pull/22)).
 - **Time-stepping coefficient `beta(1)` (changes results):** `src/param_namelist` had `beta(1)=1.5333` instead of 0.5333, which applied diffusion, buoyancy and rotation twice per step; runs made with it correspond to half the Rayleigh number, see [#23](https://github.com/jhardenberg/rbsolve/issues/23). The value is corrected and a warning is printed when the coefficients are inconsistent ([#24](https://github.com/jhardenberg/rbsolve/pull/24)).

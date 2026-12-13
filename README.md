@@ -95,12 +95,12 @@ We recently changed the configuration file to a standard Fortran namelist. It is
 Set up  the file param_namelist with all the physical parameters for the experiment (this is only a subset of the possible parameters):
 
     &NUMERIC
-      dt=1e-6     ! Timestep (with cflmax>0: the length of one nominal step)
-      cflmax=0.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
+      dt=5e-7     ! Timestep (with cflmax>0: the length of one nominal step)
+      cflmax=1.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
       dtmax=0.d0  ! Adaptive timestep: upper limit for dt (0: none)
-      ttot=50000  ! Total number of steps
+      ttot=100000 ! Total number of steps
       nsave=250   ! How often to save (in steps)
-      nsnc=20000  ! Switch to a new NetCDF file every nsnc steps (NetCDF mode only)
+      nsnc=10000  ! Switch to a new NetCDF file every nsnc steps (NetCDF mode only)
     &END
 
     &PHYS

@@ -21,10 +21,13 @@ sed -i.bak "/^#else/,/^#endif/ s/parameter  *(NPROC=[0-9]*)/parameter  (NPROC=$N
 grep -q "parameter  (NPROC=$NP)" param.h || { echo "Could not set NPROC in param.h"; exit 1; }
 
 
-# 2. Modify param_namelist for Ra=10.4 and short runtime
+# 2. Modify param_namelist for Ra=10.4 and a short run with a fixed timestep
 echo "Configuring param_namelist for Ra=10.4"
 sed -i.bak 's/Ra=.*!/Ra=10.4d0                  !/g' param_namelist
 sed -i.bak 's/ttot=.*/ttot=100/g' param_namelist
+sed -i.bak 's/^\( *\)dt=[^!]*/\1dt=1e-7     /' param_namelist
+sed -i.bak 's/^\( *\)cflmax=[^!]*/\1cflmax=0.d0 /' param_namelist
+grep -q 'dt=1e-7' param_namelist && grep -q 'cflmax=0.d0' param_namelist || { echo "Error: could not set dt and cflmax in param_namelist"; exit 1; }
 sed -i.bak 's/nsave=.*/nsave=50/g' param_namelist
 
 # 3. Clean and Compile
