@@ -116,23 +116,27 @@ Not all parameters are used for all configurations. For example `lapse`and `Re` 
 
 ## Compiling ##
 
-Edit the `Makefile` to set up your compiler and its options. Some examples are included.
+Edit `src/Makefile` to set up your compiler and its options. The build rules themselves are in `src/rules.mk`, shared with `Makefile.macos`.
+
+From the `src` directory:
+
+    make            # MPI solver -> rb
+    make inicond    # initial conditions (serial) -> inicond
+    make prof       # any other tool (serial)
+    make tools      # all the tools
+    make rb_ser     # serial solver -> rb_ser
+
+The solver is compiled with MPI and the tools without (`-DNOMPI`), into two separate object directories, `build/mpi` and `build/ser` at the top of the repository. There is no switch to edit in the Makefile and no `make clean` is needed between the two. Objects are rebuilt when `config.h` or `param.h` change. The executables are written in `src`.
+
+The sources of the tools are in the `tools` directory.
+
 On **macOS with Apple Silicon (arm64)** use `Makefile.macos` instead:
 
-    make -f Makefile.macos clean
-    make -f Makefile.macos
+    make -f Makefile.macos            # serial solver -> rb_ser
+    make -f Makefile.macos rb         # MPI solver -> rb
+    make -f Makefile.macos inicond
 
 The `Makefile.macos` uses Homebrew paths (`/opt/homebrew`) for both fftw3 and the NetCDF libraries.
-
-To compile the tools you need to specify in the Makefile that you are compiling without MPI leaving the line `NOMPI=1` uncommented.
-To compile the main code with MPI you need to comment this line first.
-
-To make sure that everything is compiled correctly better do a `make clean` first.
-To compile the main code use the command `make`.
-
-`config.h` also contains a line
-      #define NOMPI
-Leave this line commented to compile a parallel (MPI) version of the code, but uncomment it for compiling the tools which are all serial.
 
 ## Output Formats ##
 
@@ -214,8 +218,6 @@ After setting up the Makefile correctly for your compiler (see above) you can tr
  
 1. Create some tools:
 
-Edit Makefile and leave active the line "NOMPI = 1"
-
     make inicond   
     make sectionh 
     make sectionv
@@ -223,9 +225,6 @@ Edit Makefile and leave active the line "NOMPI = 1"
 
 2. Compile, create initial conditions and run the code:
 
-  Edit Makefile and comment out the line "NOMPI = 1"
-
-    make clean
     make
     ./inicond
     mpirun -n 4 ./rb
