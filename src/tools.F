@@ -321,6 +321,23 @@ c Read in the parameters
       read (11, phys)
       close (11)
 
+*     The weights of the time-stepping scheme must sum to 1 over the
+*     three substeps, for diffusion, buoyancy and rotation
+*     (beta(1)+2*alfa(2)+2*alfa(3)) and for advection (gamma+zeta)
+      if(idisp.eq.1 .and. iam.eq.1) then
+        if(abs(beta(1)+2*alfa(2)+2*alfa(3)-1.d0).gt.1.d-6 .or.
+     &     abs(alfa(2)-beta(2)).gt.1.d-9 .or.
+     &     abs(alfa(3)-beta(3)).gt.1.d-9 .or.
+     &     abs(gamma(1)+gamma(2)+gamma(3)
+     &        +zeta(1)+zeta(2)+zeta(3)-1.d0).gt.1.d-6) then
+          write(*,*) 'WARNING: inconsistent time-stepping coefficients'
+          write(*,*) 'alfa=',alfa
+          write(*,*) 'beta=',beta
+          write(*,*) 'gamma=',gamma
+          write(*,*) 'zeta=',zeta
+        endif
+      endif
+
       invRe=1.d0/Re
 
       if(idisp.eq.1) then
