@@ -5,12 +5,20 @@ echo "Starting CI/CD Integrated Test for rbsolve"
 
 cd src/
 
-# 1. Modify param.h for low resolution: Nx=32, Ny=16 (vertical), Nz=1
+# Number of MPI processes used by the test
+NP=4
+
+# 1. Modify param.h for low resolution: Nx=32, Ny=17 (vertical), Nz=1
+# Ny=17 does not divide evenly by NP, so the slices have different
+# thickness (5,4,4,4) and the computed Nylmem is rounded up.
 # Usually kx is about 2/3 of Nx to dealias. Let's set kx=21, kz=0
 echo "Configuring low-resolution grid in param.h"
-sed -i.bak 's/parameter *(Nx=.*)/parameter (Nx=32,Ny=16,Nz=1)/g' param.h
+sed -i.bak 's/parameter *(Nx=.*)/parameter (Nx=32,Ny=17,Nz=1)/g' param.h
 sed -i.bak 's/parameter *(kx=.*)/parameter (kx=21,kz=0)/g' param.h
-sed -i.bak 's/parameter  *(NPROC=4)/parameter  (NPROC=2)/g' param.h
+# Set NPROC in the MPI branch only (the NOMPI branch keeps NPROC=1),
+# whatever the default value is
+sed -i.bak "/^#else/,/^#endif/ s/parameter  *(NPROC=[0-9]*)/parameter  (NPROC=$NP)/" param.h
+grep -q "parameter  (NPROC=$NP)" param.h || { echo "Could not set NPROC in param.h"; exit 1; }
 
 
 # 2. Modify param_namelist for Ra=10.4 and short runtime
@@ -31,6 +39,6 @@ rm -f rb_*.nc nrec.d coord
 ./inicond
 
 echo "Executing main rb simulation"
-mpirun -np 2 ./rb
+mpirun --oversubscribe -np $NP ./rb
 
 echo "CI/CD Test Completed Successfully!"

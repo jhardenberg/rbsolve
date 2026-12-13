@@ -73,19 +73,19 @@ Also the spectral resolution has to be defined. These should take into account d
 For this code a 4/5 dealiasing (softer than the classical 2/3) has sometimes been found to work well, even if a 2/3 dealiasing is the safe option to avoid aliasing artifacts. 
 So, set kx=4/5 Nx and kz=4/5 Nz (rounded to the closest even integer) or kx=2/3 Nx and kz=2/3 Nz.
 
-If you are compiling for MPI you will also need to set the two parameter variables (at the bottom of the file):
+If you are compiling for MPI you will also need to set the number of processes (at the bottom of the file):
 
-    parameter (Nylmem = ...)
     parameter  (NPROC = ...)
 
-where NPROC is the number of cores you plan to use and Nylmem is how may vertical layers to allocate for each 'slice' associated with each core. This should be slightly in excess of `Ny/NPROC`.
+where NPROC is the number of cores you plan to use. It must match the number given to `mpirun -n`.
+
+`Nylmem`, the number of vertical layers allocated for the 'slice' associated with each core, is computed from it: it is `Ny/NPROC` rounded up, the largest slice of the even split used by the code. If you enable `AUTO_WEIGHTS` or `AUTO_BALANCE`, slices can be uneven and need spare layers: set `NYLMEM_EXTRA` in `config.h`.
 
 _Example:_
  
-    parameter (Nylmem=17)
     parameter  (NPROC=8)
    
-for the Ny=129 case.
+for the Ny=129 case gives Nylmem=17.
 
 
 ### param_namelist ###
