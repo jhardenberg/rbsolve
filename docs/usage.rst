@@ -69,3 +69,15 @@ Data saved by the NetCDF routine uses physical space `(x, z, y, time)`. Because 
     ds.t.isel(time=-1, y=64).plot()
     plt.title("Mid-plane Temperature")
     plt.show()
+
+Speed Benchmark
+---------------
+
+``tests/benchmark.sh`` measures the wall time per step on a fixed case: a 192x129x192 grid with no-slip walls, ``Ra=1e7`` and a patterned rotation, on 12 MPI processes. It builds the solver from the checkout in a scratch directory under ``build/bench``, so the checkout is not modified. From the top of the repository:
+
+.. code-block:: bash
+
+    sbatch tests/benchmark.sh          # Slurm, 12 processes
+    NP=4 tests/benchmark.sh            # without Slurm
+
+Each run appends its time per step and the energies at the last step to ``build/bench/results.txt``. Use it before and after a change meant to make the code faster: the time should go down and the energies should not change. The header of the script lists the settings.
