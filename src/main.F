@@ -152,6 +152,14 @@ cmpi      call MPI_FINALIZE(ierr)
 *     Adaptive timestep: largest wavenumbers, rotation rate, upper
 *     limit for dt
       real*8 akx,akz,ak2,omg,dtlim,rvmax,dmax,pymax,pzmax
+*     dtbase: timestep set by the namelist or by the CFL control.
+*     Saving at fixed times (ltsave): the saves are at tsv0+k*tsave
+*     and carry the step number isv0+k*nsave; ksv saves were done,
+*     istep counts the steps of this run, lsave marks a step which
+*     ends at a save time.
+      real*8 dtbase,tsv0,tprev,tnext,rem
+      integer isv0,ksv,istep
+      logical ltsave,lsave
 
 *     Physical  space fields
       real*8 uo(Nx,Nz,0:Nylmem+1)
@@ -640,7 +648,8 @@ ctime       ttot0=etime(tdat0)
        call Fourier1 (u_1,uo) 
        call Fourier1 (v_1,vo) 
        call Fourier1 (w_1,wo)
-       call check_CFL(uo,vo,wo,itime,dx,dz,yv,dt,rtime,
+       dtbase=dt
+       call check_CFL(uo,vo,wo,itime,dx,dz,yv,dtbase,rtime,
      &                akx,akz,omg,cflmax,dtlim,1)
 
 #ifdef JOST
@@ -681,7 +690,40 @@ ctime      tglob0=etime(gdat0)
 
 
 	idbg=0
+
+*     With the adaptive timestep the fields are saved at fixed times,
+*     unless tsave<0. By default the interval is that of a run with
+*     the fixed timestep dt of the namelist.
+      ltsave=(cflmax.gt.0.d0 .and. tsave.ge.0.d0)
+      if(ltsave) then
+         if(tsave.eq.0.d0) tsave=nsave*dt
+         tsv0=rtime
+         isv0=itime
+         ksv=0
+         if(iam.eq.1) write(*,*) 'Saving every ',tsave,
+     &        ' time units, counted as ',nsave,' steps'
+      endif
+      istep=0
+      lsave=.false.
+
       do while(itime.le.ttot) 
+
+*     Timestep for this step
+      dt=dtbase
+      if(ltsave) then
+*        Shorten the step to end exactly at the next save time, in two
+*        equal steps if it is less than two steps away
+         tprev=tsv0+ksv*tsave
+         tnext=tsv0+(ksv+1)*tsave
+         rem=tnext-rtime
+         lsave=.false.
+         if(rem.le.dtbase*(1.d0+1.d-9)) then
+            dt=rem
+            lsave=.true.
+         else if(rem.lt.2.d0*dtbase) then
+            dt=0.5d0*rem
+         endif
+      endif
 
 c      if(iam.eq.1) print *,' t=',itime
 
@@ -945,8 +987,24 @@ c	stop
 
 c End of ONE FULL TIME STEP (3 substeps)
 
-      itime=itime+1
-      rtime=rtime+dt
+      istep=istep+1
+      if(ltsave) then
+*        The step number is the time since the start of the run, in
+*        units of tsave/nsave
+         if(lsave) then
+            ksv=ksv+1
+            rtime=tnext
+            itime=isv0+ksv*nsave
+         else
+            rtime=rtime+dt
+            itime=int((rtime-tprev)/tsave*nsave)
+            if(itime.gt.nsave-1) itime=nsave-1
+            itime=isv0+ksv*nsave+itime
+         endif
+      else
+         itime=itime+1
+         rtime=rtime+dt
+      endif
 
 #ifdef LINSTABDBG
 c	Lin stab. diagnostics
@@ -984,14 +1042,16 @@ ctime     &              ' s:',tdat(2)-tdat0(2)
 #endif
 
 
-      if(mod(itime,NCHECKCFL).eq.0) 
-     &          call check_CFL(uo,vo,wo,itime,dx,dz,yv,dt,rtime,
+      if((.not.ltsave .and. mod(itime,NCHECKCFL).eq.0) .or.
+     &   (ltsave .and. mod(istep,NCHECKCFL).eq.0)) 
+     &          call check_CFL(uo,vo,wo,itime,dx,dz,yv,dtbase,rtime,
      &                         akx,akz,omg,cflmax,dtlim,0)
 
 c Save the spectral velocity fields
 
 
-      if(mod(itime,nsave).eq.0) then
+      if((.not.ltsave .and. mod(itime,nsave).eq.0) .or.
+     &   (ltsave .and. lsave)) then
 
 #ifdef NETCDF_OUTPUT
 *      All vars saved together into the NetCDF file:
@@ -1043,6 +1103,9 @@ c Save the spectral velocity fields
 #endif /* NETCDF_OUTPUT */
 
       end if       
+
+*     Saving at fixed times: the run ends with the save of step ttot
+      if(ltsave .and. itime.ge.ttot) exit
 
       enddo
 ********* END OF MAIN LOOP **************************
