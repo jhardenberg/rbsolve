@@ -17,6 +17,8 @@ The file is divided into two logical sections: `&NUMERIC` for integration parame
           ptan=1.7    ! Geometric grid stretching factor (boundary layer)
           qtan=1.5    ! Internal grid mapping
           dt=1e-7     ! Timestep 
+          cflmax=0.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
+          dtmax=0.d0  ! Adaptive timestep: upper limit for dt (0: none)
           ttot=4000   ! Absolute final timestep step to reach
           nsave=250   ! How often to save snapshot fields (in steps)
           nsnc=1000   ! Switch to a new NetCDF output file every nsnc steps
@@ -26,6 +28,25 @@ The file is divided into two logical sections: `&NUMERIC` for integration parame
 * ``ttot`` sets the final absolute step number where the run will stop.
 * ``nsave`` is the cadence. Snapshot records will be generated every ``nsave`` steps.
 * ``nsnc`` controls file chunking. For example, if ``nsnc=1000``, the code groups saves such that records generated in the interval `[0, 1000)` go to ``rb_0000000.nc``, steps `[1000, 2000)` go to ``rb_0001000.nc``, etc.
+
+Adaptive timestep
+^^^^^^^^^^^^^^^^^
+
+With ``cflmax=0`` (the default) the timestep is fixed at ``dt`` and the run stops if the vertical CFL number exceeds 0.5.
+
+With ``cflmax>0`` the timestep is adapted. Every ``NCHECKCFL`` steps (10, set in ``config.h``) it is set so that
+
+.. math::
+
+    \Delta t \left[ \max \left( k_{x,max}|u| + \frac{|v|}{\Delta y} + k_{z,max}|w| \right) + |\Omega| \right] = \mathrm{cflmax}
+
+where the maximum is over the grid, :math:`k_{x,max}` and :math:`k_{z,max}` are the largest retained horizontal wavenumbers, :math:`\Delta y` is the local vertical spacing and :math:`\Omega` the rotation rate. The time stepping scheme is stable for advection up to about 1.7.
+
+* The timestep never exceeds the stability limit of the explicit diffusion, computed from the grid, nor ``dtmax`` if this is set.
+* It can grow by at most 10% per check and is reduced at once when needed.
+* ``dt`` in the namelist is used only until the first check, at the start of the run; this holds for restarts too.
+* The log lines gain two fields: ``DT:`` (the new timestep) and ``CFLT:`` (the total CFL number, as defined above, of the steps just taken). The run stops if this exceeds 1.7.
+* ``ttot``, ``nsave`` and ``nsnc`` remain numbers of steps. Saved records are therefore not equally spaced in time; the time of each record is stored in the output.
 
 &PHYS Options
 ^^^^^^^^^^^^^

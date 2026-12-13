@@ -9,6 +9,8 @@
       beta=1.533333333333d0,0.066666666666d0,0.166666666666d0
       gamma=0.533333333333d0,0.416666666666d0,0.75d0
       zeta=0.d0,-0.28333333333d0,-0.41666666666d0
+      cflmax=0.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
+      dtmax=0.d0  ! Adaptive timestep: upper limit for dt (0: none)
 &END
 
 &PHYS

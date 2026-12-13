@@ -95,7 +95,9 @@ We recently changed the configuration file to a standard Fortran namelist. It is
 Set up  the file param_namelist with all the physical parameters for the experiment (this is only a subset of the possible parameters):
 
     &NUMERIC
-      dt=1e-6     ! Timestep
+      dt=1e-6     ! Timestep (the first one, if cflmax>0)
+      cflmax=0.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
+      dtmax=0.d0  ! Adaptive timestep: upper limit for dt (0: none)
       ttot=50000  ! Total number of steps
       nsave=250   ! How often to save (in steps)
       nsnc=20000  ! Switch to a new NetCDF file every nsnc steps (NetCDF mode only)
@@ -111,6 +113,8 @@ Set up  the file param_namelist with all the physical parameters for the experim
       lapse=0.d0            ! Lapse rate
       Re=300.d0             ! Reynolds number
     &END
+
+With `cflmax>0` the timestep is adapted during the run to keep the CFL number at `cflmax` (see the documentation, "Adaptive timestep"). `ttot`, `nsave` and `nsnc` remain numbers of steps, so saved records are then not equally spaced in time; the time of each record is in the output.
 
 Not all parameters are used for all configurations. For example `lapse`and `Re` are ignored for the standard Rayleigh-Bénard problem.
 

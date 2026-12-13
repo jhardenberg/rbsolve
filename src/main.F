@@ -149,6 +149,9 @@ cmpi      call MPI_FINALIZE(ierr)
       real*8 yp(0:Ny+1),yv(0:Ny+1) 
       real*8 qp(Ny),rp(Ny),sp(Ny),qv(Ny),rv(Ny),sv(Ny) 
       real*8 tauw
+*     Adaptive timestep: largest wavenumbers, rotation rate, upper
+*     limit for dt
+      real*8 akx,akz,ak2,omg,dtlim,rvmax,dmax,pymax,pzmax
 
 *     Physical  space fields
       real*8 uo(Nx,Nz,0:Nylmem+1)
@@ -488,6 +491,67 @@ c Computation of the y-grid parameters
 
       call punti (DD,ptan,qtan,yp,yv,qp,rp,sp,qv,rv,sv)
 
+c Quantities used by the adaptive timestep (cflmax>0), see check_CFL
+
+      akx=0.d0
+      akz=0.d0
+      ak2=0.d0
+      do i=1,nwax+1
+         if(abs(kxm(i)).gt.akx) akx=abs(kxm(i))
+      enddo
+      do k=1,2*nwaz+1
+         if(abs(kzm(k)).gt.akz) akz=abs(kzm(k))
+         do i=1,nwax+1
+            if(K2(i,k).gt.ak2) ak2=K2(i,k)
+         enddo
+      enddo
+      rvmax=0.d0
+      do j=1,Ny
+         if(rv(j).gt.rvmax) rvmax=rv(j)
+      enddo
+
+*     Rotation rate, including the largest value of the pattern
+      pymax=1.d0
+      pzmax=1.d0
+#ifdef ROTATION_PATTERN_Y
+      pymax=0.d0
+      do k=1,Nz
+         do i=1,Nx
+            if(abs(om_y_pato(i,k)).gt.pymax) pymax=abs(om_y_pato(i,k))
+         enddo
+      enddo
+#endif
+#ifdef ROTATION_PATTERN_Z
+      pzmax=0.d0
+      do k=1,Nz
+         do i=1,Nx
+            if(abs(om_z_pato(i,k)).gt.pzmax) pzmax=abs(om_z_pato(i,k))
+         enddo
+      enddo
+#endif
+      omg=sqrt((Omegay*pymax)**2+(Omegaz*pzmax)**2)
+
+*     Largest stable dt for the explicit diffusion: the eigenvalues of
+*     the diffusion operator are bounded by D*(4*max(rv)+max(K2)) and
+*     the scheme is stable on the real axis up to about 2.5
+      dmax=VDIFF
+#ifdef TEMPERATURE
+#ifdef PRINF
+      dmax=TDIFF
+#else
+      if(TDIFF.gt.dmax) dmax=TDIFF
+#endif
+#endif
+#ifdef SALINITY
+      if(SDIFF.gt.dmax) dmax=SDIFF
+#endif
+      dtlim=2.d0/(dmax*(4.d0*rvmax+ak2))
+      if(dtmax.gt.0.d0 .and. dtmax.lt.dtlim) dtlim=dtmax
+      if(cflmax.gt.0.d0 .and. iam.eq.1) then
+         write(*,*) 'Adaptive timestep: cflmax=',cflmax,
+     &              ' largest dt=',dtlim
+      endif
+
       
 c Computation of the tridiagonal matrices for the pressure Helmoltz eq.
 c These are not dependent on the wave number
@@ -576,7 +640,8 @@ ctime       ttot0=etime(tdat0)
        call Fourier1 (u_1,uo) 
        call Fourier1 (v_1,vo) 
        call Fourier1 (w_1,wo)
-       call check_CFL(uo,vo,wo,itime,dx,dz,yv,dt,rtime)
+       call check_CFL(uo,vo,wo,itime,dx,dz,yv,dt,rtime,
+     &                akx,akz,omg,cflmax,dtlim,1)
 
 #ifdef JOST
        call savefield(u_1,'u',itime,rtime)
@@ -920,7 +985,8 @@ ctime     &              ' s:',tdat(2)-tdat0(2)
 
 
       if(mod(itime,NCHECKCFL).eq.0) 
-     &          call check_CFL(uo,vo,wo,itime,dx,dz,yv,dt,rtime)
+     &          call check_CFL(uo,vo,wo,itime,dx,dz,yv,dt,rtime,
+     &                         akx,akz,omg,cflmax,dtlim,0)
 
 c Save the spectral velocity fields
 
@@ -989,7 +1055,18 @@ ctime       tglob1=etime(gdat1)
 1200  end 
 
 
-      subroutine check_CFL(uo,vo,wo,t,dx,dz,yv,dt,rtime)
+      subroutine check_CFL(uo,vo,wo,t,dx,dz,yv,dt,rtime,
+     &                     akx,akz,omg,cflmax,dtlim,ifirst)
+
+*     Prints the CFL numbers and the kinetic energies. Stops the run
+*     if the timestep is too large.
+*
+*     With cflmax>0 the timestep is adapted: dt is set so that
+*        dt*( max(akx*|u|+|v|/dy+akz*|w|) + omg ) = cflmax
+*     where akx,akz are the largest horizontal wavenumbers, dy the
+*     local vertical spacing and omg the rotation rate. dt never
+*     exceeds dtlim and grows by at most 10% per call, except at the
+*     first call (ifirst=1). The new dt is used from the next step.
 
 #include "param.h"
 cmpi      include 'mpif.h'
@@ -1002,6 +1079,10 @@ cmpi      include 'mpif.h'
       real*8 enx,eny,enz,rtime
       real*8 cfl(3,MAXCPU),ic(3),ene(3,MAXCPU)
       real*8 scfl(3),sene(3)
+      real*8 akx,akz,omg,cflmax,dtlim
+      real*8 rate,ratemax,cfltot,dtnew,ady
+      real*8 srate(3),rates(3,MAXCPU)
+      integer ifirst
       
       integer*4 icoord(3,MAXCPU)
       integer ierr
@@ -1013,6 +1094,7 @@ cmpi      include 'mpif.h'
       wmax=0
       umax=0
       cflymax=0
+      ratemax=0
 
       enx=0.
       eny=0.
@@ -1022,6 +1104,7 @@ cmpi      include 'mpif.h'
          dy=abs(yv(jj)-yv(jj-1))
          if(abs(yv(jj+1)-yv(jj)).lt.dy) dy=abs(yv(jj+1)-yv(jj))
          cdy=dt/dy
+         ady=1.d0/dy
          do k=1,Nz
             do i=1,Nx   
                enx=enx+uo(i,k,j)*uo(i,k,j)
@@ -1031,6 +1114,9 @@ cmpi      include 'mpif.h'
                if(abs(wo(i,k,j)).gt.wmax) wmax=abs(wo(i,k,j))
                cfly=abs(vo(i,k,j))*cdy
                if(cfly.gt.cflymax) cflymax=cfly
+               rate=akx*abs(uo(i,k,j))+ady*abs(vo(i,k,j))
+     &             +akz*abs(wo(i,k,j))
+               if(rate.gt.ratemax) ratemax=rate
             enddo
          enddo
       enddo
@@ -1046,6 +1132,10 @@ cmpi      include 'mpif.h'
 *     Send them all to root
       call rgatherroot(scfl,cfl)
       call rgatherroot(sene,ene)
+      srate(1)=ratemax
+      srate(2)=0
+      srate(3)=0
+      call rgatherroot(srate,rates)
   
       if(iam.eq.1) then
          cflx=0
@@ -1066,6 +1156,10 @@ cmpi      include 'mpif.h'
          eny=eny/(2*Nx*Ny*Nz)
          enz=enz/(2*Nx*Ny*Nz)
        
+         if(cflmax.le.0.d0) then
+
+*     Fixed timestep
+
          write(*,'(i7,x,e13.5,x,a4,x,3f9.6,x,a4,x,3e13.5)') 
      &         t,rtime,'CFL:',cflx,cfly,cflz,'ENE:',enx,eny,enz
 
@@ -1075,8 +1169,46 @@ cmpi      call MPI_ABORT( MPI_COMM_WORLD ,5,ierr)
 !ccmpi      call MPI_FINALIZE(ierr)
 	  stop
 	endif
+
+         else
+
+*     Adaptive timestep
+
+         ratemax=0
+         do i=1,NPROC
+            if(rates(1,i).gt.ratemax) ratemax=rates(1,i)
+         enddo
+         ratemax=ratemax+omg
+*        Total CFL number of the steps taken with the current dt
+         cfltot=ratemax*dt
+
+         dtnew=dtlim
+         if(ratemax*dtlim.gt.cflmax) dtnew=cflmax/ratemax
+         if(ifirst.eq.0 .and. dtnew.gt.1.1d0*dt) dtnew=1.1d0*dt
+
+         write(*,'(i7,x,e13.5,x,a4,x,3f9.6,x,a4,x,3e13.5,
+     &             x,a3,x,e13.5,x,a5,x,f9.6)') 
+     &         t,rtime,'CFL:',cflx,cfly,cflz,'ENE:',enx,eny,enz,
+     &         'DT:',dtnew,'CFLT:',cfltot
+
+*        Not a number, or beyond the stability limit of the scheme
+*        (about 1.73) during the run
+         if(cfltot.ne.cfltot .or.
+     &      (ifirst.eq.0 .and. cfltot.gt.1.7d0)) then
+	  write(*,*) 'Total CFL number too large, aborting ...'
+cmpi      call MPI_ABORT( MPI_COMM_WORLD ,5,ierr)
+	  stop
+	 endif
+
+         dt=dtnew
+
+         endif
          
       endif
+
+*     All processes get the new dt
+      if(cflmax.gt.0.d0) call rbroadcast(dt,1)
+
       end
 
 
