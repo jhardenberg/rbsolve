@@ -318,10 +318,13 @@ c Read in initial condition
 
       if(iam.eq.SAVENODE)  then
 	print *,'reading nrec'
-        open(unit=10,file='nrec.d')
-        read(10,*,end=111) itime,rtime
- 111	continue
-        close(10)
+*       A missing or empty nrec.d leaves itime=-1
+        open(unit=10,file='nrec.d',status='old',iostat=ierr)
+        if(ierr.eq.0) then
+          read(10,*,end=111) itime,rtime
+ 111	  continue
+          close(10)
+        endif
 #ifndef NOMPI
         call ibroadcast(itime,SAVENODE)
         call rbroadcast(rtime,SAVENODE)
@@ -350,7 +353,13 @@ c-#define READINIFILE
       enddo
       close(10) 
 #else
-*     Reads formatted temperature from fort.9
+*     No restart record: there is nothing to start from
+      if(iam.eq.1) then
+        write(*,*) 'No restart record found in nrec.d.'
+        write(*,*) 'Create the initial condition with inicond',
+     &             ' before starting the run. Aborting ...'
+      endif
+      call abortrun(7)
         do j=0,Nylmem+1
           u(:,:,j,it1)=(0.0,0.0)
           u(:,:,j,iu1)=(0.0,0.0)
@@ -1117,6 +1126,17 @@ ctime       tglob1=etime(gdat1)
      &                         ' s:',gdat1(2)-gdat0(2)
 
 1200  end 
+
+
+      subroutine abortrun(icode)
+
+*     Stops all processes with the exit code icode
+
+cmpi      include 'mpif.h'
+      integer icode,ierr
+cmpi      call MPI_ABORT( MPI_COMM_WORLD ,icode,ierr)
+      stop 1
+      end
 
 
       subroutine check_CFL(uo,vo,wo,t,dx,dz,yv,dt,rtime,
