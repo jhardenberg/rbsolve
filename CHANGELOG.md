@@ -4,6 +4,8 @@ Notable changes in the `master` branch are summarized here in a format inspired 
 
 ## [Unreleased](https://github.com/jhardenberg/rbsolve/compare/v1.2.0...master)
 
+- **Automatic `Nylmem`:** `Nylmem` is computed in `param.h` as `Ny/NPROC` rounded up, so only `NPROC` is set by hand; `NYLMEM_EXTRA` in `config.h` adds spare levels for `AUTO_WEIGHTS`/`AUTO_BALANCE` ([#17](https://github.com/jhardenberg/rbsolve/pull/17)).
+
 ## [v1.2.0](https://github.com/jhardenberg/rbsolve/compare/v1.1.0...v1.2.0) — 2026-12-13
 
 Changes from the `v1.1.0` tag to the `v1.2.0` tag.
