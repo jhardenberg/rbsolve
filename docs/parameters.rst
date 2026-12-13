@@ -16,12 +16,12 @@ The file is divided into two logical sections: `&NUMERIC` for integration parame
     &NUMERIC
           ptan=1.7    ! Geometric grid stretching factor (boundary layer)
           qtan=1.5    ! Internal grid mapping
-          dt=1e-7     ! Timestep 
-          cflmax=0.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
+          dt=5e-7     ! Timestep 
+          cflmax=1.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
           dtmax=0.d0  ! Adaptive timestep: upper limit for dt (0: none)
-          ttot=4000   ! Absolute final timestep step to reach
+          ttot=100000 ! Absolute final timestep step to reach
           nsave=250   ! How often to save snapshot fields (in steps)
-          nsnc=1000   ! Switch to a new NetCDF output file every nsnc steps
+          nsnc=10000  ! Switch to a new NetCDF output file every nsnc steps
           alfa=0.0d0, ...  ! Timestepping coefficients 
     &END
 
@@ -32,7 +32,9 @@ The file is divided into two logical sections: `&NUMERIC` for integration parame
 Adaptive timestep
 ^^^^^^^^^^^^^^^^^
 
-With ``cflmax=0`` (the default) the timestep is fixed at ``dt`` and the run stops if the vertical CFL number exceeds 0.5.
+The ``param_namelist`` distributed in ``src/`` uses the adaptive timestep with ``cflmax=1``. If ``cflmax`` is left out of the namelist it is 0.
+
+With ``cflmax=0`` the timestep is fixed at ``dt`` and the run stops if the vertical CFL number exceeds 0.5.
 
 With ``cflmax>0`` the timestep is adapted. Every ``NCHECKCFL`` steps (10, set in ``config.h``) it is set so that
 

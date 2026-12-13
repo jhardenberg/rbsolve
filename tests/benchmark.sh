@@ -87,6 +87,7 @@ done
 grep -q '^#define NETCDF_OUTPUT' config.h || { echo "The benchmark needs NETCDF_OUTPUT in config.h"; exit 1; }
 
 sed -e 's/^\( *\)dt=[^!]*/\1dt=2.5e-7     /' \
+    -e 's/^\( *\)cflmax=[^!]*/\1cflmax=0.d0 /' \
     -e "s/^\( *\)ttot=[^!]*/\1ttot=$STEPS  /" \
     -e 's/^\( *\)nsave=[^!]*/\1nsave=100000000  /' \
     -e 's/^\( *\)nsnc=[^!]*/\1nsnc=100000000  /' \
