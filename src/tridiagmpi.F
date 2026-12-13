@@ -56,21 +56,12 @@ cmpi      include 'mpif.h'
       COMPLEX xr(N,*)
       REAL a(N,*),b(N,*),c(N,*)
       COMPLEX r(N,*)
-	integer ierr
       call trid2pass(a,b,c,r,xr,M,N)
 
 #ifndef NOMPI
       if(NPR.ne.1) then
 
-      call buildr_rhs(redr,xr,M,N,NPR,ip)
-
-*     Here we pass the POINTERS to row 1 of the reduced
-*     arrays using the trick of passing element (1,1)
-
-c      call tridag(reda(1,1),redb(1,1),redc(1,1),redr(1,1),
-c     &            redr(1,1),NR,N)
-	call MPI_BARRIER(MPI_COMM_WORLD,ierr)
-      call tridag(reda,redb,redc,redr,redr,NR,N)
+      call redsolve(reda,redb,redc,redr,xr,M,N,NPR,ip)
       call tridassemble(xr,xlh,xr,xuh,redr,
      &            M,N,NPR,ip)
       
@@ -130,37 +121,98 @@ cmpi      include 'mpif.h'
 
       end
 
-      subroutine buildr_rhs(redr,xr,M,N,NPR,ip)
-*     Builds the RHS of the reduced system.
+      subroutine redsolve(reda,redb,redc,redr,xr,M,N,NPR,ip)
+*     Builds and solves the reduced system which couples the slices.
 *     This is where all communication occurs.
+*
+*     The reduced system has 2*NPR-2 rows for each of the N horizontal
+*     modes; each process contributes two rows (one for the first and
+*     the last) and needs back only its own two rows of the solution.
+*     The modes are independent, so they are shared out: process q
+*     solves the reduced systems of the q-th block of modes.
+*      1. each process sends its two rows, for the modes of block q,
+*         to process q
+*      2. each process solves the systems of its block of modes
+*      3. each process sends back to process p the two rows of the
+*         solution which belong to p
+*     Work and data moved per process do not grow with NPR.
+*
+*     Input:  reda,redb,redc (from buildr_lhs), xr
+*     Output: redr, only the rows of this process (ip*2-2, ip*2-1)
 
-      implicit none
-cmpi      include 'mpif.h'
+#include "param.h"
+#define NX ((nwax+1)*(2*nwaz+1))
+      include 'mpif.h'
 
-      integer N,M,NPR
+      integer N,M,NPR,ip
+      REAL reda(N,0:NR+1),redb(N,0:NR+1)
+      REAL redc(N,0:NR+1)
       COMPLEX redr(N,0:NR+1)
-      COMPLEX sredr(N,0:1)
       COMPLEX xr(N,*)
-      integer ip,i,ierr
 
-      if(ip.eq.1) then
-         do i=1,N
-            sredr(i,1)=-xr(i,M)
-         enddo
-      else if (ip.eq.NPR) then
-         do i=1,N
-          sredr(i,0)=-xr(i,1)
-         enddo
-      else
-         do i=1,N
-            sredr(i,0)=-xr(i,1)
-            sredr(i,1)=-xr(i,M)
-         enddo
+*     mine(1:2,i): the two rows of this process for mode i
+*     blk(1:2,ii,p): the two rows of process p for the ii-th mode
+*     of the block of this process
+      COMPLEX mine(2,NX),blk(2,NX+NPROC)
+      integer cnt(NPROC),dsp(NPROC),bcnt(NPROC),bdsp(NPROC)
+      integer q,i0,i1,nb,ii,jr,ierr
+
+      if(N.ne.NX .or. NPR.ne.NPROC) then
+         print *,'redsolve: unexpected problem size',N,NPR
+         call MPI_ABORT(MPI_COMM_WORLD,7,ierr)
       endif
 
-*     The complex gather is in poiss_im.F: gfortran warns when the same
-*     MPI routine is called with real and complex buffers in one file
-      call callgather(sredr,2*N,redr)
+      do i=1,N
+         mine(1,i)=-xr(i,1)
+         mine(2,i)=-xr(i,M)
+      enddo
+
+*     Blocks of modes: block q is ((q-1)*N)/NPR+1 ... (q*N)/NPR
+      do q=1,NPR
+         dsp(q)=2*(((q-1)*N)/NPR)
+         cnt(q)=2*((q*N)/NPR)-dsp(q)
+      enddo
+      i0=((ip-1)*N)/NPR+1
+      i1=(ip*N)/NPR
+      nb=i1-i0+1
+      do q=1,NPR
+         bcnt(q)=2*nb
+         bdsp(q)=(q-1)*2*nb
+      enddo
+
+      call MPI_ALLTOALLV(mine,cnt,dsp,MPI_COMPLEX16,
+     &                   blk,bcnt,bdsp,MPI_COMPLEX16,
+     &                   MPI_COMM_WORLD,ierr)
+
+*     Rows 2*q-2 and 2*q-1 come from process q. Rows 0 and NR+1 are
+*     not part of the system.
+      do q=1,NPR
+         jr=2*q-2
+         do ii=1,nb
+            redr(i0+ii-1,jr)=blk(1,(q-1)*nb+ii)
+            redr(i0+ii-1,jr+1)=blk(2,(q-1)*nb+ii)
+         enddo
+      enddo
+
+      call tridagr(reda,redb,redc,redr,NR,N,i0,i1)
+
+      do q=1,NPR
+         jr=2*q-2
+         do ii=1,nb
+            blk(1,(q-1)*nb+ii)=redr(i0+ii-1,jr)
+            blk(2,(q-1)*nb+ii)=redr(i0+ii-1,jr+1)
+         enddo
+      enddo
+
+      call MPI_ALLTOALLV(blk,bcnt,bdsp,MPI_COMPLEX16,
+     &                   mine,cnt,dsp,MPI_COMPLEX16,
+     &                   MPI_COMM_WORLD,ierr)
+
+      jr=2*ip-2
+      do i=1,N
+         redr(i,jr)=mine(1,i)
+         redr(i,jr+1)=mine(2,i)
+      enddo
 
       end
 
@@ -307,49 +359,39 @@ cmpi      include 'mpif.h'
       end
 
 #ifndef NOMPI
-      subroutine TRIDAG(A,B,C,TN,U,Nn,N)
-*     Solves N tridiagonal systems using the Thomas algorithm
+      subroutine TRIDAGR(A,B,C,U,Nn,N,i0,i1)
+*     Solves in place the tridiagonal systems i0...i1 (out of N)
+*     using the Thomas algorithm: rows 1...Nn, right-hand side and
+*     solution in U.
 *     Based on a modification of the NR routine.
-*     Safety checks are commented out for greater speed
+*     Safety checks are left out for greater speed
 *     on pipelining CPUs.
-*     REAL version
-
 
 #include "param.h"
 #define NX ((nwax+1)*(2*nwaz+1)) 
 #define NNR (2*NPROC-2) 
 
-      integer Nn,N
+      integer Nn,N,i0,i1
       REAL A(N,0:Nn+1),B(N,0:Nn+1),C(N,0:Nn+1)
-      COMPLEX TN(N,0:Nn+1),U(N,0:Nn+1)
+      COMPLEX U(N,0:Nn+1)
       REAL bet(NX)
       REAL	gam( NX  ,NNR )
 
-
-      do i=1,N
-c         if (B(i,1).eq.0.d0) then
-c		 print *,i,'b!'
-c		stop
-c	 endif
+      do i=i0,i1
          bet(i)=1./B(i,1)
-         U(i,1)=TN(i,1)*bet(i)
+         U(i,1)=U(i,1)*bet(i)
       enddo
 
       do 11 j=2,Nn
-         do i=1,N
+         do i=i0,i1
           gam(i,j)=C(i,j-1)*bet(i)
-c         if ((B(i,j)-A(i,j)).eq.0.d0) then
-c		print *,'ab!'
-c		stop
-c	  endif
           bet(i)=1./(B(i,j)-A(i,j)*gam(i,j))
-c          if (bet(i).eq.0.d0)  print *,'bet!'
-          U(i,j)=(TN(i,j)-A(i,j)*U(i,j-1))*bet(i)
+          U(i,j)=(U(i,j)-A(i,j)*U(i,j-1))*bet(i)
          enddo
 11    continue
 
       do 12 j=Nn-1,1,-1
-         do i=1,N
+         do i=i0,i1
           U(i,j)=U(i,j)-gam(i,j+1)*U(i,j+1)
          enddo
 12    continue
