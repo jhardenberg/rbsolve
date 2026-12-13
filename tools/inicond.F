@@ -102,7 +102,7 @@ c     Crea lo spettro verticale (una gaussiana)
 
       do j=1,Ny
           t(1,1,j)=(yv(j)/DD+DD/2)*
-     & (TEMPERATURE_TOP-TEMPERATURE_BOTTOM)+TEMPERATURE_BOTTOM      
+     & (TEMPERATURE_TOP-TEMPERATURE_BOTTOM)+(TEMPERATURE_BOTTOM)      
       enddo
 *     The random noise must correspond to a real field: enforce
 *     Hermitian symmetry on the kx=0 modes

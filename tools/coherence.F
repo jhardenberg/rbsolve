@@ -19,22 +19,16 @@ c      real*8 to(Nx,Ny)
 
       character cc*1,str*30,cc2*1
 
-      real*8 ptan,qtan
-      real*8 DD,Lx,Lz,Re,invRe,dt,dx,dz
-      real*8 kxmin,kzmin,Ra,Kscalar,Pr,sum
-
-      integer*4 nsave,ttot,nn(Nx),nnx(Nx),nny(Nx),nmin,nmax
-      real*8 alfa(3),beta(3),gamma(3),zeta(3)
-
-      common/ALLPARA/ptan,qtan,DD,Re,Lx,Lz,invRe,dt,dx,dz,
-     +   kxmin,kzmin,nsave,ttot,alfa,beta,gamma,zeta,Ra,Kscalar,Pr
+#include "allpara.h"
+      real*8 sum
+      integer*4 nn(Nx),nnx(Nx),nny(Nx),nmin,nmax
 
       real*8 kxm(nwax+1),kzm(2*nwaz+1),phi(nwax+1,2*nwaz+1),phi_r(Nx)
       complex*16 mm(nwax+1),nnn(2*nwaz+1)
       complex*16 st1(nwax+1,2*nwaz+1), sv1(nwax+1,2*nwaz+1)
       complex*16 sm1(nwax+1,2*nwaz+1), st1r(Nx),sv1r(Nx),sm1r(Nx)
 
-      real*8 K2(nwax+1,2*nwaz+1),dum,rt,rs,rr
+      real*8 K2(nwax+1,2*nwaz+1),dum,rr
       integer ik,ntim
 
 

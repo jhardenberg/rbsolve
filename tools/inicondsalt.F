@@ -111,7 +111,7 @@ c     Crea lo spettro verticale (una gaussiana)
 
       do j=1,Ny
           t(1,1,j)=(yv(j)/DD+DD/2)
-     &   *(SCALAR_TOP-SCALAR_BOTTOM)+SCALAR_BOTTOM 
+     &   *(SCALAR_TOP-SCALAR_BOTTOM)+(SCALAR_BOTTOM) 
 	print *,yv(j),t(1,1,j)
 c     & (-1.d0)+1.d0
       enddo
@@ -129,7 +129,7 @@ c     & (-1.d0)+1.d0
 
       do j=1,Ny
           t(1,1,j)=(yv(j)/DD+DD/2)
-     & *(TEMPERATURE_TOP-TEMPERATURE_BOTTOM)+TEMPERATURE_BOTTOM      
+     & *(TEMPERATURE_TOP-TEMPERATURE_BOTTOM)+(TEMPERATURE_BOTTOM)      
 c     & (-1.d0)+1.d0
 	print *,yv(j),t(1,1,j)
       enddo

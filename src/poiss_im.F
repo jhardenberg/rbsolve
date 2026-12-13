@@ -58,3 +58,19 @@ cxxxxx  these are most probably useless!!! jh & gp 07/2002
 
       return
       end
+
+#ifndef NOMPI
+      subroutine callgather(sbuf,n,rbuf)
+*     Gathers n complex values from each process into rbuf on all
+*     processes. Used by the parallel tridiagonal solver.
+
+      implicit none
+      include 'mpif.h'
+      integer n,ierr
+      complex*16 sbuf(*),rbuf(*)
+
+      call MPI_ALLGATHER(sbuf,n,MPI_COMPLEX16,
+     &              rbuf,n,MPI_COMPLEX16,MPI_COMM_WORLD,ierr)
+
+      end
+#endif
