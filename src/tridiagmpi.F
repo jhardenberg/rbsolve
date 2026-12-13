@@ -158,8 +158,9 @@ cmpi      include 'mpif.h'
          enddo
       endif
 
-      call MPI_ALLGATHER(sredr,2*N,MPI_COMPLEX16,
-     &              redr,2*N,MPI_COMPLEX16,MPI_COMM_WORLD,ierr)
+*     The complex gather is in poiss_im.F: gfortran warns when the same
+*     MPI routine is called with real and complex buffers in one file
+      call callgather(sredr,2*N,redr)
 
       end
 

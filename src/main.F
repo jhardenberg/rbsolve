@@ -339,7 +339,7 @@ c-#define READINIFILE
       close(10) 
 #else
 *     Reads formatted temperature from fort.9
-        do j=0,Ny+1
+        do j=0,Nylmem+1
           u(:,:,j,it1)=(0.0,0.0)
           u(:,:,j,iu1)=(0.0,0.0)
           u(:,:,j,iv1)=(0.0,0.0)
