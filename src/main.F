@@ -153,11 +153,12 @@ cmpi      call MPI_FINALIZE(ierr)
 *     limit for dt
       real*8 akx,akz,ak2,omg,dtlim,rvmax,dmax,pymax,pzmax
 *     dtbase: timestep set by the namelist or by the CFL control.
-*     Saving at fixed times (ltsave): the saves are at tsv0+k*tsave
+*     Saving at fixed times (ltsave): the saves are at tsv0+k*tsave,
+*     with tsave=nsave*dt (dt of the namelist),
 *     and carry the step number isv0+k*nsave; ksv saves were done,
 *     istep counts the steps of this run, lsave marks a step which
 *     ends at a save time.
-      real*8 dtbase,tsv0,tprev,tnext,rem
+      real*8 dtbase,tsave,tsv0,tprev,tnext,rem
       integer isv0,ksv,istep
       logical ltsave,lsave
 
@@ -692,11 +693,11 @@ ctime      tglob0=etime(gdat0)
 	idbg=0
 
 *     With the adaptive timestep the fields are saved at fixed times,
-*     unless tsave<0. By default the interval is that of a run with
-*     the fixed timestep dt of the namelist.
-      ltsave=(cflmax.gt.0.d0 .and. tsave.ge.0.d0)
+*     with the interval of a run with the fixed timestep dt of the
+*     namelist.
+      ltsave=(cflmax.gt.0.d0)
       if(ltsave) then
-         if(tsave.eq.0.d0) tsave=nsave*dt
+         tsave=nsave*dt
          tsv0=rtime
          isv0=itime
          ksv=0

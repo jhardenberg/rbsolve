@@ -291,7 +291,6 @@ c Read in the parameters
       dt=1e-6
       cflmax=0.d0
       dtmax=0.d0
-      tsave=0.d0
       ttot=50000
       nsave=500
       nsnc=20000

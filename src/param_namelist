@@ -11,7 +11,6 @@
       zeta=0.d0,-0.28333333333d0,-0.41666666666d0
       cflmax=0.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
       dtmax=0.d0  ! Adaptive timestep: upper limit for dt (0: none)
-      tsave=0.d0  ! Adaptive timestep: time between saves (0: nsave*dt, <0: every nsave steps)
 &END
 
 &PHYS

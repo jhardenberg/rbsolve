@@ -19,7 +19,6 @@ The file is divided into two logical sections: `&NUMERIC` for integration parame
           dt=1e-7     ! Timestep 
           cflmax=0.d0 ! Adaptive timestep: target CFL number (0: fixed dt)
           dtmax=0.d0  ! Adaptive timestep: upper limit for dt (0: none)
-          tsave=0.d0  ! Adaptive timestep: time between saves (0: nsave*dt, <0: every nsave steps)
           ttot=4000   ! Absolute final timestep step to reach
           nsave=250   ! How often to save snapshot fields (in steps)
           nsnc=1000   ! Switch to a new NetCDF output file every nsnc steps
@@ -48,14 +47,14 @@ where the maximum is over the grid, :math:`k_{x,max}` and :math:`k_{z,max}` are 
 * ``dt`` in the namelist is not used as the timestep, which is set by the first check at the start of the run (also on restart). It defines the length of a nominal step, see below.
 * The log lines gain two fields: ``DT:`` (the new timestep) and ``CFLT:`` (the total CFL number, as defined above, of the steps just taken). The run stops if this exceeds 1.7.
 
-**Saving at fixed times.** With the adaptive timestep the fields are saved every ``tsave`` time units, counted from the time at which the run starts. The default ``tsave=0`` stands for ``nsave*dt``, the interval of a run with the fixed timestep ``dt``.
+**Saving at fixed times.** With the adaptive timestep the fields are saved every ``nsave*dt`` time units, counted from the time at which the run starts. This is the interval of a run with the fixed timestep ``dt``.
 
-* Each save advances the step number by ``nsave``. Between saves the step number is the time since the last save in units of ``tsave/nsave``, so that ``ttot``, ``nsave`` and ``nsnc`` count nominal steps of length ``dt`` (with the default ``tsave``). The step number in the log, in the file names and in ``nrec.d`` is this nominal one.
+* Each save advances the step number by ``nsave``. Between saves the step number is the time since the last save in units of ``dt``, so that ``ttot``, ``nsave`` and ``nsnc`` count nominal steps of length ``dt``. The step number in the log, in the file names and in ``nrec.d`` is this nominal one.
 * The same namelist therefore produces records at the same times, with the same step numbers and in the same files, with ``cflmax=0`` and with ``cflmax>0``. A run can be continued with either.
 * The timestep is shortened where needed to end exactly at a save time.
 * The run ends with the save of step ``ttot`` (or at step ``ttot``, if this is not a multiple of ``nsave``).
 * The log lines are still written every ``NCHECKCFL`` real steps, so their step numbers are not equally spaced.
-* With ``tsave<0`` the fields are saved every ``nsave`` real steps instead. ``ttot``, ``nsave`` and ``nsnc`` are then numbers of real steps and the records are not equally spaced in time; the time of each record is stored in the output.
+* To change the interval between saves, change ``nsave`` as in a fixed-step run.
 
 &PHYS Options
 ^^^^^^^^^^^^^
