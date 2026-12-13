@@ -4,7 +4,7 @@ Notable changes in the `master` branch are summarized here in a format inspired 
 
 ## [Unreleased](https://github.com/jhardenberg/rbsolve/compare/v1.2.0...master)
 
-- **Automatic `Nylmem`:** `Nylmem` is computed in `param.h` as `Ny/NPROC` rounded up, so only `NPROC` is set by hand; `NYLMEM_EXTRA` in `config.h` adds spare levels for `AUTO_WEIGHTS`/`AUTO_BALANCE` ([#17](https://github.com/jhardenberg/rbsolve/pull/17)).
+- **Automatic `Nylmem`:** `Nylmem` is computed in `param.h` as `Ny/NPROC` rounded up, so only `NPROC` is set by hand; `NYLMEM_EXTRA` in `config.h` adds spare levels for `AUTO_WEIGHTS`/`AUTO_BALANCE`. The CI test runs on 4 processes with `Ny=17`, an uneven split ([#17](https://github.com/jhardenberg/rbsolve/pull/17)).
 - **Separate build directories:** The MPI solver and the serial tools are built side by side in `build/mpi` and `build/ser`, so `NOMPI` is no longer edited in the Makefile: `make` builds `rb`, `make rb_ser` the serial solver, `make inicond` or `make tools` the tools. Tool sources are taken from `tools/`; targets without sources were removed ([#16](https://github.com/jhardenberg/rbsolve/pull/16)).
 
 ## [v1.2.0](https://github.com/jhardenberg/rbsolve/compare/v1.1.0...v1.2.0) — 2026-12-13
