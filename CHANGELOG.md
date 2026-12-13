@@ -4,6 +4,8 @@ Notable changes in the `master` branch are summarized here in a format inspired 
 
 ## [Unreleased](https://github.com/jhardenberg/rbsolve/compare/v1.2.0...master)
 
+- **Separate build directories:** The MPI solver and the serial tools are built side by side in `build/mpi` and `build/ser`, so `NOMPI` is no longer edited in the Makefile: `make` builds `rb`, `make rb_ser` the serial solver, `make inicond` or `make tools` the tools. Tool sources are taken from `tools/`; targets without sources were removed ([#16](https://github.com/jhardenberg/rbsolve/pull/16)).
+
 ## [v1.2.0](https://github.com/jhardenberg/rbsolve/compare/v1.1.0...v1.2.0) — 2026-12-13
 
 Changes from the `v1.1.0` tag to the `v1.2.0` tag.

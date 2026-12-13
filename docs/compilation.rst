@@ -11,13 +11,21 @@ To compile the model on macOS or Linux:
 .. code-block:: bash
 
     cd src/
-    make clean
     make inicond
     make
 
-This produces two executables:
-1. ``inicond``: Generates the initial condition files.
-2. ``rb``: The main simulation binary.
+This produces two executables in ``src/``:
+
+1. ``inicond``: Generates the initial condition files (serial).
+2. ``rb``: The main simulation binary (MPI).
+
+The solver is compiled with MPI and the tools without it, into two separate object directories at the top of the repository (``build/mpi`` and ``build/ser``). Nothing has to be edited in the Makefile to switch between them and no ``make clean`` is needed. Other targets:
+
+* ``make tools``: all the serial tools (their sources are in ``tools/``), or ``make prof``, ``make nusselt``, ... for a single one.
+* ``make rb_ser``: a serial version of the solver.
+* ``make clean``: removes objects and executables.
+
+Compiler settings are at the top of ``src/Makefile`` (``src/Makefile.macos`` on macOS, where plain ``make -f Makefile.macos`` builds the serial solver ``rb_ser``). The rules are in ``src/rules.mk``, shared by both.
 
 config.h Options
 ----------------
@@ -47,31 +55,21 @@ To run a classical Rayleigh-Bénard setup with standard NetCDF output:
     #undef SAVE_PRESSURE
     #undef PRINF
 
-After editing, run ``make clean`` and ``make`` to apply.
+After editing, run ``make`` again: all objects are rebuilt when ``config.h`` or ``param.h`` change.
 
 MPI Compilation
 ---------------
 
-To compile the code for distributed memory execution across multiple cores using MPI:
+``make`` (or ``make rb``) always builds the MPI solver, using the wrapper set in ``MPIF77COMP`` in the Makefile.
 
-1. **Edit the Makefile**:
-   Open ``src/Makefile`` (or ``src/Makefile.macos``) and comment out the ``NOMPI`` macro at the top of the file:
-   
-   .. code-block:: makefile
-
-       # Comment this line for MPI
-       # NOMPI = 1
-
-2. **Edit the Grid Parameters**:
+1. **Edit the Grid Parameters**:
    The MPI domain decomposition is hardcoded at compile time. Open ``src/param.h`` and locate the ``#ifndef NOMPI`` block at the bottom.
    Change the ``NPROC`` parameter to exactly match the number of cores you intend to run on (e.g., ``NPROC=2``). Note that the vertical grid resolution ``Ny`` dictates the ``Nylmem`` slice thickness requirement.
 
-3. **Recompile & Run**:
-   Clean the build directory and recompile. The Makefile will automatically switch to using ``mpif77``/``mpif90``.
-   
+2. **Compile & Run**:
+
    .. code-block:: bash
 
-       make clean
        make inicond
        make
 
@@ -79,5 +77,5 @@ To compile the code for distributed memory execution across multiple cores using
 
    .. code-block:: bash
 
-       mpirun -np 2 ./inicond
+       ./inicond
        mpirun -np 2 ./rb
